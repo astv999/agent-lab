@@ -1,0 +1,25 @@
+# 模型注册表：新增模型只需在此加一项，代码不写死
+# 注意：价格仅用于成本估算，请以厂商官网为准（当前数值为占位，未核实）
+models:
+  deepseek-chat:
+    provider: openai-compatible
+    base_url: https://api.deepseek.com
+    model: deepseek-chat
+    api_key_env: DEEPSEEK_API_KEY
+    price_in_per_m: 2.0
+    price_out_per_m: 8.0
+    max_output_tokens: 2048
+    timeout: 90
+    max_retries: 3
+
+  # 第二个模型：用于 E1 模型对比与“换模型交叉验证评测集”
+  # siliconflow-qwen:
+  #   provider: openai-compatible
+  #   base_url: https://api.siliconflow.cn/v1
+  #   model: <填写你要用的模型 id>
+  #   api_key_env: SILICONFLOW_API_KEY
+  #   price_in_per_m: 0.0
+  #   price_out_per_m: 0.0
+  #   max_output_tokens: 2048
+  #   timeout: 90
+  #   max_retries: 3
