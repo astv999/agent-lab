@@ -62,7 +62,8 @@ python -m unittest discover -s tests
 
 ## 6. 当前阻塞 / 外部依赖
 
-- [ ] GitHub 推送：需在**本机网络可达的终端**执行 `python scripts/publish_github.py --visibility public`（token 用隐藏输入，不落盘）
+- [x] GitHub 推送：<https://github.com/astv999/agent-lab>（public / main / `ef73a08`）
+- [ ] ⚠️ 撤销 2026-12-09 在会话中暴露的 PAT，改用新 token 或 git 凭据后再推送
 - [ ] 真实跑批：需 `DEEPSEEK_API_KEY`；先跑 `--repeats 3 --concurrency 2`，预算上限 ¥200
 - [ ] judge 模块：W2 实现，当前缺失
 - [ ] 故障注入（timeout/500）：W2/W3 再加，当前 L4 只有缺表与长文档
@@ -83,5 +84,6 @@ python -m unittest discover -s tests
 | 工具数 | 11（含 `submit_answer` 终止信号） |
 | 当前模型配置 | `configs/models.yaml` → `deepseek-chat`（价格占位，未核实） |
 | 已验证 | `validate` 12/12；单测 29 个；mock oracle k=2 24/24 |
+| 远端 | <https://github.com/astv999/agent-lab>（public，main） |
 | 未验证 | 真实模型分数、judge 一致性、40 条统计功效 |
 | 关键命令 | `validate` / `batch` / `report` / `compare` / `regrade` |
