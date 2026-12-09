@@ -23,3 +23,20 @@ models:
   #   max_output_tokens: 2048
   #   timeout: 90
   #   max_retries: 3
+
+  # OpenCode Go 订阅内的 DeepSeek（评测调试用；需要 OPENCODE_API_KEY）
+  # 文档：https://opencode.ai/docs/console/go/  端点要求 x-opencode-session 头
+  opencode-go-deepseek:
+    provider: openai-compatible
+    base_url: https://opencode.ai/inference/go/v1
+    model: deepseek-v4.1-flash
+    api_key_env: OPENCODE_API_KEY
+    # Go 订阅内已含额度，这里按 0 记成本；token 用量仍写进 usage
+    price_in_per_m: 0.0
+    price_out_per_m: 0.0
+    max_output_tokens: 8192
+    timeout: 180
+    max_retries: 2
+    default_headers:
+      x-opencode-session: agentlab-v1-w1
+      User-Agent: agentlab/1.0

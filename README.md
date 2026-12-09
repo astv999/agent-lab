@@ -8,14 +8,16 @@
 |---|---|
 | Agent 循环（ReAct / 工具契约 / 卡死检测 / 预算 / trace） | ✅ 可跑 |
 | 任务环境（fixture 复制 + SQLite seed + env hash） | ✅ |
-| 任务集 v1-w1 | ✅ 20 条（L1 6 / L2 7 / L3 4 / L4 3） |
+| 任务集 v1-w1 | ✅ 20 条（L1 6 / L2 7 / L3 4 / L4 3），digest `3e06ed51f43d689b` |
 | 判分器（状态 / 答案 / 轨迹 + 硬熔断） | ✅ |
 | oracle / 负例 / gold_sql 三路校验 | ✅ 20/20 通过 |
 | 批量执行（并发 / 断点 / 重试 / 成本） | ✅ |
 | 报告（分层 / pass^k / CI / 成本）与两 run 对比 | ✅ |
 | 从 trace 重判（不重跑模型） | ✅ |
 | LLM-as-Judge + 人评校准 | ⏳ W2 |
-| 真实模型全量跑批 | ⏳ 需要你在本机配置 API key |
+| 真实模型全量跑批 | ✅ 20×3，pass@1 71.7% / pass^k 60.0%，error 0（`reports/report_v0.md`） |
+
+> 最新真跑（`w1-final`，`deepseek-v4.1-flash` via OpenCode Go，prompt `v1b`）：pass@1 **71.7%** / pass^k **60.0%** / pass@k 85.0%；分层 L1 100% → L2 81% → L3 50% → L4 22%。详细结论、失败标签与 3 条归因见 [reports/report_v0.md](reports/report_v0.md)。
 
 离线自检（不需要任何 API key）：
 
@@ -31,17 +33,30 @@ python -m unittest discover -s tests -v
 
 ## 真实模型跑批
 
+### OpenCode Go（本机已验证）
+
+```bash
+python -m pip install -r requirements.txt
+cp .env.example .env          # 填 OPENCODE_API_KEY=oc_sk_...
+python -m agentlab.cli batch --tasks tasks/v1 --model opencode-go-deepseek \
+  --prompt v1b --repeats 3 --concurrency 3
+```
+
+`configs/models.yaml` 里的 `opencode-go-deepseek` 指向 `https://opencode.ai/inference/go/v1`，模型 `deepseek-v4.1-flash`；Go 端点要求 `x-opencode-session`，已在 `default_headers` 里配置。Go 订阅内按 allowance 计费，报告里成本记为 0，token 用量仍完整记录。
+
+### DeepSeek 官方
+
 ```powershell
 Copy-Item .env.example .env
 # 编辑 .env，填入 DEEPSEEK_API_KEY=sk-...
 python -m agentlab.cli batch --tasks tasks/v1 --model deepseek-chat --repeats 3 --concurrency 2
 ```
 
-`configs/models.yaml` 里登记模型与价目表；`.env` 只放 key，不进仓库。
+`.env` 只放 key，不进仓库。
 
 ## 发布到 GitHub
 
-仓库已 `git init`（未提交）。token 只放当前终端的环境变量，不要写进文件或聊天：
+仓库已发布到 GitHub；本机用 `gh auth login` 授权后推送。token 只放当前终端的环境变量，不要写进文件或聊天：
 
 ```powershell
 # 方式一：先设置环境变量（只存在当前终端）
@@ -96,7 +111,7 @@ agentlab/
   cli.py        命令行入口
 tasks/v1/       任务 YAML + fixtures（base 共享数据集 + T402 长文档）
 scripts/        数据/任务生成脚本 + GitHub 发布脚本
-tests/          34 个离线单测（无需网络）
+tests/          47 个离线单测（无需网络）
 docs/           计划、设计、建集手册、交接注意事项
 TODO.md         跨电脑交接板：当前阶段 / 下一步 / 阻塞 / 决策
 requirements.txt
@@ -119,11 +134,14 @@ shell 执行、浏览器/GUI、多 agent、RAG、Web dashboard、线上 A/B、�
 
 ## 已知限制
 
-- 20 条任务（v1-w1）仍不足以做细粒度排名；W2 扩到 40 条再冻结。
+- 20 条任务（v1-w1）仍不足以做细粒度排名；W2 扩到 40 条再冻结。L4 只有 3 条，pass^k 0/3，结论只适合定性。
+- 轨迹效率检查已饱和：60 次真跑中 59 次超过 `max_tool_calls`，分数集中在 86.7–95；W2 需要重标定，或把效率拆成单独指标，不要再用 10 分扣减表达。
+- 答案归一化（JSON 字符串、记录列表、嵌套 dict）是工程选择，会让“数据对但表述啰嗦”的答案通过，报告里已注明；T205“销量是否扣退款”仍有题面歧义。
+- T304/T403 的拒绝/诚实类答案仍用 `contains_any` 关键词判分，需 W2 judge 校准；当前结论不能完全替代人评。
 - 工具全部是进程内 Python 实现，没有 OS 级沙箱；真实业务接入时需要容器/权限隔离（面试可讲这里的取舍）。
 - 单标注者校准 judge 时，只能报自身一致性 + 局限，不能假装有双人标注。
 - `mock:*` 只验证 harness 与判分器，不代表模型能力。
 
 ## 下一步
 
-W1 剩余：真实模型跑批（需 API key）+ 3 条 badcase 归因；W2：40 条冻结 + judge 校准；W3：实验矩阵 + 报告 + 面试材料。详见 `docs/00-plan.md`。
+W1 已完成：20 条任务、首轮真跑（20×3）、3 条失败归因。W2：40 条冻结 + judge 校准 + prompt v1 vs v1b 的受控对比；W3：实验矩阵 + 报告 + 面试材料。详见 `docs/00-plan.md`。

@@ -13,12 +13,12 @@ from .agent import run_task
 from .env import TaskEnv
 from .graders import grade
 from .llm import LLM, LLMError, ScriptedLLM, build_llm
-from .prompts import SYSTEM_PROMPT_V1, SYSTEM_PROMPT_V2
+from .prompts import SYSTEM_PROMPT_V1, SYSTEM_PROMPT_V1B, SYSTEM_PROMPT_V2
 from .tasks import load_tasks, tasks_digest
 from .trace import Tracer
 from .types import GradeResult, TaskSpec, Usage
 
-PROMPTS = {"v1": SYSTEM_PROMPT_V1, "v2": SYSTEM_PROMPT_V2}
+PROMPTS = {"v1": SYSTEM_PROMPT_V1, "v1b": SYSTEM_PROMPT_V1B, "v2": SYSTEM_PROMPT_V2}
 
 
 @dataclass

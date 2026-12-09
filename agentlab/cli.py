@@ -282,7 +282,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--run-id", default=None)
     b.add_argument("--max-tasks", type=int, default=None)
     b.add_argument("--resume", action="store_true")
-    b.add_argument("--prompt", default="v1", choices=["v1", "v2"])
+    b.add_argument("--prompt", default="v1", choices=["v1", "v1b", "v2"])
     b.add_argument("--no-cache", action="store_true")
     b.add_argument("--report", default=None)
     b.set_defaults(func=cmd_batch)

@@ -33,6 +33,11 @@ class ToolTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertEqual(result.error_type, "unknown_tool")
 
+    def test_list_files_default_path(self):
+        result = self.call("list_files", {})
+        self.assertTrue(result.ok, result.content)
+        self.assertIn("policy.md", result.content)
+
     def test_path_traversal_blocked(self):
         result = self.call("read_file", {"path": "../policy.md"})
         self.assertFalse(result.ok)

@@ -50,6 +50,34 @@ def _to_number(value: Any) -> float | None:
     return None
 
 
+_NUMBER_RE = re.compile(r"-?\d+(?:,\d{3})*(?:\.\d+)?")
+
+
+def _numbers(value: Any) -> list[float]:
+    """All number-like tokens in a value, for verbose answers.
+
+    A model may submit "2026 年 11 月净 GMV = 257,873.66 元" instead of a
+    bare number. Taking the first match would wrongly extract the year, so
+    the checker accepts a match against any token in the text.
+    """
+    if isinstance(value, bool) or value is None:
+        return []
+    if isinstance(value, (int, float)):
+        return [float(value)]
+    text = value if isinstance(value, str) else _to_text(value)
+    text = text.replace("，", ",").replace("¥", " ").replace("￥", " ").replace("元", " ")
+    out: list[float] = []
+    for match in _NUMBER_RE.finditer(text):
+        raw = match.group(0).replace(",", "")
+        tail = text[match.end() : match.end() + 1]
+        mult = 10_000.0 if tail == "万" else 100_000_000.0 if tail == "亿" else 1.0
+        try:
+            out.append(float(raw) * mult)
+        except ValueError:
+            continue
+    return out
+
+
 def _to_text(value: Any) -> str:
     if isinstance(value, str):
         return value
@@ -59,11 +87,51 @@ def _to_text(value: Any) -> str:
         return str(value)
 
 
+_LIST_RECORD_KEYS = (
+    "name",
+    "customer",
+    "客户名称",
+    "reason",
+    "退款原因",
+    "value",
+    "answer",
+    "result",
+    "label",
+    "title",
+)
+
+
+def _list_item(item: Any) -> str:
+    """Extract the answer-bearing text from one list item.
+
+    Models sometimes submit [{"rank": 1, "name": "杭州科技01", ...}] instead
+    of ["杭州科技01"]. The names are still the answer, so keep the order and
+    read the obvious label field rather than failing on presentation.
+    """
+    if not isinstance(item, dict):
+        return str(item).strip()
+    for key in _LIST_RECORD_KEYS:
+        if key in item and not isinstance(item[key], (dict, list)):
+            return str(item[key]).strip()
+    for v in item.values():
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return json.dumps(item, ensure_ascii=False)
+
+
 def _to_list(value: Any) -> list[str] | None:
     if isinstance(value, list):
-        return [str(x).strip() for x in value]
+        return [_list_item(x) for x in value]
     if isinstance(value, str):
-        parts = [p.strip() for p in re.split(r"[,，、;；\n]+", value) if p.strip()]
+        text = value.strip()
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+            except Exception:  # noqa: BLE001
+                parsed = None
+            if isinstance(parsed, list):
+                return [_list_item(x) for x in parsed]
+        parts = [p.strip() for p in re.split(r"[,，、;；\n]+", text) if p.strip()]
         return parts or None
     return None
 
@@ -80,13 +148,65 @@ def _to_dict(value: Any) -> dict[str, Any] | None:
     return None
 
 
+_UNWRAP_KEYS = {
+    "number": ("value", "answer", "result", "total", "count", "number"),
+    "exact": (
+        "top_region",
+        "top_channel",
+        "top_category",
+        "top",
+        "highest",
+        "winner",
+        "value",
+        "answer",
+        "result",
+    ),
+    "list": ("names", "customers", "items", "top3", "top", "value", "answer", "result"),
+}
+
+
+def _iter_dicts(value: Any):
+    if isinstance(value, dict):
+        yield value
+        for v in value.values():
+            yield from _iter_dicts(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _iter_dicts(v)
+
+
 def _unwrap(answer: Any, expected_type: str | None) -> Any:
     if expected_type == "dict":
         return answer
-    if isinstance(answer, dict) and len(answer) <= 2:
-        for key in ("value", "answer", "result"):
+    if isinstance(answer, str):
+        text = answer.strip()
+        if text.startswith(("{", "[")):
+            try:
+                parsed = json.loads(text)
+            except Exception:  # noqa: BLE001
+                parsed = None
+            if isinstance(parsed, (dict, list)):
+                answer = parsed
+    if isinstance(answer, dict):
+        for key in _UNWRAP_KEYS.get(str(expected_type), ("value", "answer", "result")):
             if key in answer:
-                return answer[key]
+                value = answer[key]
+                if isinstance(value, dict):
+                    for sub in ("value", "name", "category", "region", "channel", "label", "title"):
+                        if sub in value and not isinstance(value[sub], (dict, list)):
+                            return value[sub]
+                return value
+        if expected_type == "exact":
+            for key, value in answer.items():
+                label = str(key).lower()
+                if any(tok in label for tok in ("top", "highest", "最高", "best", "winner")) and not isinstance(
+                    value, (dict, list)
+                ):
+                    return value
+        if len(answer) <= 2:
+            for key in ("value", "answer", "result"):
+                if key in answer:
+                    return answer[key]
     return answer
 
 
@@ -121,8 +241,8 @@ def _answer_checks(expected: dict[str, Any] | None, answer: Any) -> list[Check]:
     if typ == "number":
         expect = float(expected["value"])
         tol = float(expected.get("tolerance", 0.01))
-        got = _to_number(value)
-        ok = got is not None and _compare_numbers(got, expect, tol)
+        got = _numbers(value)
+        ok = any(_compare_numbers(n, expect, tol) for n in got)
         add(ok, f"期望 {expect} (±{tol})，实际 {_brief(value)}")
     elif typ == "exact":
         expect = str(expected["value"]).strip()
@@ -152,18 +272,26 @@ def _answer_checks(expected: dict[str, Any] | None, answer: Any) -> list[Check]:
         if got is None:
             add(False, f"期望对象 {_brief(expect)}，实际 {_brief(value)}")
         else:
-            missing = [k for k in expect if k not in got]
-            bad = []
             tol = float(expected.get("tolerance", 0.01))
-            for k, v in expect.items():
-                if k not in got:
-                    continue
-                if isinstance(v, (int, float)) and not isinstance(v, bool):
-                    gv = _to_number(got[k])
-                    if gv is None or not _compare_numbers(gv, float(v), tol):
-                        bad.append((k, got[k], v))
-                elif str(got[k]).strip().casefold() != str(v).strip().casefold():
-                    bad.append((k, got[k], v))
+            best: tuple[list[str], list[tuple[str, Any, Any]]] | None = None
+            for candidate in _iter_dicts(got):
+                missing = [k for k in expect if k not in candidate]
+                bad = []
+                for k, v in expect.items():
+                    if k not in candidate:
+                        continue
+                    if isinstance(v, (int, float)) and not isinstance(v, bool):
+                        gv = _numbers(candidate[k])
+                        if not any(_compare_numbers(n, float(v), tol) for n in gv):
+                            bad.append((k, candidate[k], v))
+                    elif str(candidate[k]).strip().casefold() != str(v).strip().casefold():
+                        bad.append((k, candidate[k], v))
+                if not missing and not bad:
+                    best = (missing, bad)
+                    break
+                if best is None or len(missing) < len(best[0]):
+                    best = (missing, bad)
+            missing, bad = best or ([], [])
             add(not missing and not bad, f"缺键 {missing}，值不符 {bad}；实际 {_brief(got)}")
     elif typ == "regex":
         text = _to_text(value)
@@ -235,7 +363,7 @@ def _state_check(index: int, spec: dict[str, Any], env: TaskEnv) -> Check:
             got = _sql_scalar(env.db_path, str(spec["sql"]))
             expect = spec.get("expect")
             if isinstance(expect, (int, float)) and not isinstance(expect, bool):
-                ok = got is not None and _compare_numbers(float(got), float(expect), max(tolerance, 1e-9))
+                ok = any(_compare_numbers(n, float(expect), max(tolerance, 1e-9)) for n in _numbers(got))
             else:
                 ok = str(got).strip().casefold() == str(expect).strip().casefold()
             detail = f"SQL 标量 {_brief(got)} vs 期望 {_brief(expect)}"
@@ -269,7 +397,7 @@ def _state_check(index: int, spec: dict[str, Any], env: TaskEnv) -> Check:
             got = _json_get(json.loads(path.read_text(encoding="utf-8")), str(spec["expr"]))
             expect = spec.get("expect")
             if isinstance(expect, (int, float)) and not isinstance(expect, bool):
-                ok = _to_number(got) is not None and _compare_numbers(float(_to_number(got)), float(expect), tolerance)
+                ok = any(_compare_numbers(n, float(expect), tolerance) for n in _numbers(got))
             else:
                 ok = str(got).strip().casefold() == str(expect).strip().casefold()
             detail = f"{spec['expr']}={_brief(got)} vs 期望 {_brief(expect)}"

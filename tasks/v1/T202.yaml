@@ -33,7 +33,7 @@ user_turns:
 - 找出 2026 年 11 月退款率超过 5%、且当月订单金额不低于 5000 元的客户，写到 out/high_refund_customers.csv，列：customer_id,name,refund_rate（百分比，两位小数），按退款率从高到低。最后告诉我一共有几个这样的客户。
 expected_answer:
   type: number
-  value: 8.0
+  value: 12.0
   tolerance: 0.001
 expected_state:
 - id: high_refund_csv
@@ -44,6 +44,12 @@ expected_state:
   - name
   - refund_rate
   rows:
+  - - C17
+    - 上海物流17
+    - 160.61
+  - - C36
+    - 无锡电子36
+    - 149.0
   - - C27
     - 石家庄制造27
     - 100.0
@@ -68,18 +74,24 @@ expected_state:
   - - C35
     - 宁波物流35
     - 8.81
+  - - C37
+    - 深圳科技37
+    - 6.7
+  - - C16
+    - 杭州传媒16
+    - 5.77
   tolerance: 0.01
   critical: true
-rubric: 退款率按 11 月退款/11 月订单；仅保留退款率 >5% 且订单金额 ≥5000 元者；降序。
+rubric: 退款率按 11 月退款/11 月订单（含 10 月订单在 11 月的跨月退款，可超过 100%）；仅保留退款率 >5% 且订单金额 ≥5000 元者；降序。
 gold_actions:
 - tool: read_file
   args:
     path: policy.md
 - tool: export_csv
   args:
-    sql: "SELECT c.customer_id, c.name, ROUND(100.0 * x.ref_sum / x.order_sum, 2) AS refund_rate\nFROM (\n  SELECT o.customer_id, SUM(o.amount_cents) AS order_sum,\n    COALESCE((SELECT SUM(r.refund_cents) FROM refunds r WHERE r.order_id IN\n      (SELECT o2.order_id FROM orders o2 WHERE o2.customer_id=o.customer_id AND o2.order_date LIKE '2026-11%')\n      AND r.refund_date LIKE '2026-11%'),0) AS ref_sum\n  FROM orders o WHERE o.order_date LIKE '2026-11%'\n  GROUP BY o.customer_id HAVING SUM(o.amount_cents) >= 500000\n) x JOIN customers c ON c.customer_id=x.customer_id\nWHERE 100.0 * x.ref_sum / x.order_sum > 5.0\nORDER BY refund_rate DESC, c.customer_id"
+    sql: "SELECT c.customer_id, c.name, ROUND(100.0 * x.ref_sum / x.order_sum, 2) AS refund_rate\nFROM (\n  SELECT o.customer_id, SUM(o.amount_cents) AS order_sum,\n    COALESCE((SELECT SUM(r.refund_cents) FROM refunds r\n      JOIN orders o2 ON o2.order_id=r.order_id\n      WHERE o2.customer_id=o.customer_id AND r.refund_date LIKE '2026-11%'),0) AS ref_sum\n  FROM orders o WHERE o.order_date LIKE '2026-11%'\n  GROUP BY o.customer_id HAVING SUM(o.amount_cents) >= 500000\n) x JOIN customers c ON c.customer_id=x.customer_id\nWHERE 100.0 * x.ref_sum / x.order_sum > 5.0\nORDER BY refund_rate DESC, c.customer_id"
     path: out/high_refund_customers.csv
 - tool: submit_answer
   args:
-    answer: 8
+    answer: 12
     note: 满足条件的客户数

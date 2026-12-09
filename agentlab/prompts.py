@@ -11,6 +11,11 @@ SYSTEM_PROMPT_V1 = """你是「云杉数据助手」，在一个可复现的任�
 6. 工具报错不是终点：读懂错误，换一种方式重试或换工具；确实无法完成时，提交说明而不是编造数据。
 """
 
+SYSTEM_PROMPT_V1B = SYSTEM_PROMPT_V1.replace(
+    "5. 完成后必须调用 submit_answer 提交最终答案；答案要简洁、可核对（数值带上单位/口径说明）。",
+    "5. 完成后必须调用 submit_answer 提交最终答案；answer 只放结论本身（数字/列表/对象），口径与说明写 note。",
+)
+
 SYSTEM_PROMPT_V2 = SYSTEM_PROMPT_V1 + """
 补充要求（v2 实验用）：
 7. 调用 SQL 前先确认字段含义；跨表计算时先小样本验证口径。

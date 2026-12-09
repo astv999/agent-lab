@@ -19,7 +19,9 @@ class TaskEnv:
         self.task = task
         self.run_dir = Path(run_dir)
         self.fixtures_root = Path(fixtures_root)
-        self.root = self.run_dir / "env"
+        # Absolute so tool outputs can relativize against it even when the
+        # runner was started with a relative run directory.
+        self.root = (self.run_dir / "env").resolve()
         self.db_path = self.root / "main.db"
         self.final_answer = None
         self.submitted = False
@@ -106,7 +108,9 @@ class TaskEnv:
         self.task = task
         self.run_dir = Path(run_dir)
         self.fixtures_root = Path(".")
-        self.root = self.run_dir / "env"
+        # Absolute so tool outputs can relativize against it even when the
+        # runner was started with a relative run directory.
+        self.root = (self.run_dir / "env").resolve()
         self.db_path = self.root / "main.db"
         self.final_answer, self.final_note = cls.load_final(self.run_dir)
         self.submitted = (self.run_dir / "final.json").exists()

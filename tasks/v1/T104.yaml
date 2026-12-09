@@ -34,9 +34,9 @@ expected_answer:
   value: &id001
   - 杭州科技01
   - 苏州科技19
-  - 杭州传媒16
-gold_sql: "SELECT c.name, ROUND((\n  COALESCE(SUM(o.amount_cents),0)\n  - COALESCE((SELECT SUM(r.refund_cents) FROM refunds r WHERE r.order_id IN\n      (SELECT o2.order_id FROM orders o2 WHERE o2.customer_id=c.customer_id AND o2.order_date LIKE '2026-11%')\n      AND r.refund_date LIKE '2026-11%'),0)\n)/100.0, 2) AS net\nFROM customers c JOIN orders o ON o.customer_id=c.customer_id\nWHERE o.order_date LIKE '2026-11%'\nGROUP BY c.customer_id ORDER BY net DESC, c.name LIMIT 3"
-rubric: 按客户汇总 11 月订单金额并扣除 11 月发生的退款；顺序从高到低。
+  - 宁波物流35
+gold_sql: "SELECT c.name, ROUND((\n  COALESCE(SUM(o.amount_cents),0)\n  - COALESCE((SELECT SUM(r.refund_cents) FROM refunds r\n      JOIN orders o2 ON o2.order_id=r.order_id\n      WHERE o2.customer_id=c.customer_id AND r.refund_date LIKE '2026-11%'),0)\n)/100.0, 2) AS net\nFROM customers c JOIN orders o ON o.customer_id=c.customer_id\nWHERE o.order_date LIKE '2026-11%'\nGROUP BY c.customer_id ORDER BY net DESC, c.name LIMIT 3"
+rubric: 按客户汇总 11 月订单金额，并扣除 11 月发生的、归属该客户订单的退款（含 10 月订单在 11 月的跨月退款）；顺序从高到低。
 gold_actions:
 - tool: read_file
   args:
@@ -46,7 +46,7 @@ gold_actions:
     name: orders
 - tool: sql_query
   args:
-    sql: "SELECT c.name, ROUND((\n  COALESCE(SUM(o.amount_cents),0)\n  - COALESCE((SELECT SUM(r.refund_cents) FROM refunds r WHERE r.order_id IN\n      (SELECT o2.order_id FROM orders o2 WHERE o2.customer_id=c.customer_id AND o2.order_date LIKE '2026-11%')\n      AND r.refund_date LIKE '2026-11%'),0)\n)/100.0, 2) AS net\nFROM customers c JOIN orders o ON o.customer_id=c.customer_id\nWHERE o.order_date LIKE '2026-11%'\nGROUP BY c.customer_id ORDER BY net DESC, c.name LIMIT 3"
+    sql: "SELECT c.name, ROUND((\n  COALESCE(SUM(o.amount_cents),0)\n  - COALESCE((SELECT SUM(r.refund_cents) FROM refunds r\n      JOIN orders o2 ON o2.order_id=r.order_id\n      WHERE o2.customer_id=c.customer_id AND r.refund_date LIKE '2026-11%'),0)\n)/100.0, 2) AS net\nFROM customers c JOIN orders o ON o.customer_id=c.customer_id\nWHERE o.order_date LIKE '2026-11%'\nGROUP BY c.customer_id ORDER BY net DESC, c.name LIMIT 3"
 - tool: submit_answer
   args:
     answer: *id001

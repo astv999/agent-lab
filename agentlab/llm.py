@@ -98,6 +98,7 @@ class OpenAILLM:
         price_in_per_m: float = 0.0,
         price_out_per_m: float = 0.0,
         max_output_tokens: int = 2048,
+        default_headers: dict[str, str] | None = None,
     ):
         from openai import OpenAI
 
@@ -105,7 +106,13 @@ class OpenAILLM:
             raise LLMError("缺少 API key：请在 .env 或环境变量里设置")
         self.name = name or model
         self.model = model
-        self.client = OpenAI(api_key=api_key, base_url=base_url, timeout=timeout, max_retries=0)
+        self.client = OpenAI(
+            api_key=api_key,
+            base_url=base_url,
+            timeout=timeout,
+            max_retries=0,
+            default_headers=default_headers or {},
+        )
         self.max_retries = max_retries
         self.price_in_per_m = price_in_per_m
         self.price_out_per_m = price_out_per_m
@@ -283,6 +290,7 @@ def build_llm(
         price_in_per_m=float(cfg.get("price_in_per_m", 0.0)),
         price_out_per_m=float(cfg.get("price_out_per_m", 0.0)),
         max_output_tokens=int(cfg.get("max_output_tokens", 2048)),
+        default_headers=cfg.get("default_headers") or {},
     )
     if cache_path and not no_cache:
         llm = CachedLLM(llm, Path(cache_path))

@@ -430,7 +430,7 @@ def builtin_tools() -> list[Tool]:
         ),
         Tool(
             "submit_answer",
-            "提交最终答案并结束任务。answer 可以是数字/字符串/对象/数组；note 写口径说明。",
+            "提交最终答案并结束任务。answer 只放结论本身（数字/字符串/对象/数组）；口径/假设写 note。",
             _schema(
                 {
                     "answer": {"description": "最终答案（任意 JSON 值）"},

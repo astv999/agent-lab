@@ -6,3 +6,5 @@ runs/
 reports/*.tmp
 validate.log
 build.log
+.venv/
+.ghconfig/

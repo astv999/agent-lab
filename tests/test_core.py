@@ -27,6 +27,73 @@ class AnswerCheckTests(unittest.TestCase):
         checks = _answer_checks({"type": "number", "value": 120000.0, "tolerance": 1}, "12万")
         self.assertTrue(checks[0].ok)
 
+    def test_number_extracted_from_sentence_with_date(self):
+        checks = _answer_checks(
+            {"type": "number", "value": 257873.66, "tolerance": 0.02},
+            "2026 年 11 月华东区净 GMV = 257,873.66 元",
+        )
+        self.assertTrue(checks[0].ok)
+
+    def test_number_sentence_with_wrong_value_fails(self):
+        checks = _answer_checks(
+            {"type": "number", "value": 257873.66, "tolerance": 0.02},
+            "2026 年 11 月华东区净 GMV = 258,873.66 元",
+        )
+        self.assertFalse(checks[0].ok)
+
+    def test_dict_finds_expected_keys_nested(self):
+        checks = _answer_checks(
+            {"type": "dict", "value": {"代理": 11, "直营": 11, "线上": 30}},
+            {"2026年10月": {"线上": 30, "直营": 11, "代理": 11}, "合计": 52},
+        )
+        self.assertTrue(checks[0].ok)
+
+    def test_dict_numeric_value_from_sentence(self):
+        checks = _answer_checks(
+            {"type": "dict", "value": {"代理": 143104.91}},
+            {"代理": "净收入 143,104.91 元"},
+        )
+        self.assertTrue(checks[0].ok)
+
+    def test_exact_unwraps_top_region_key(self):
+        checks = _answer_checks(
+            {"type": "exact", "value": "华东"},
+            {"rows": [{"region": "华东"}], "top_region": "华东"},
+        )
+        self.assertTrue(checks[0].ok)
+
+    def test_number_unwraps_count_key(self):
+        checks = _answer_checks({"type": "number", "value": 12}, {"count": 12, "file": "x.csv"})
+        self.assertTrue(checks[0].ok)
+
+    def test_exact_unwraps_chinese_highest_key(self):
+        checks = _answer_checks(
+            {"type": "exact", "value": "线上"},
+            {"最高退款率渠道": "线上", "明细": [{"channel": "线上"}]},
+        )
+        self.assertTrue(checks[0].ok)
+
+    def test_exact_unwraps_row_dict_value(self):
+        checks = _answer_checks(
+            {"type": "exact", "value": "服务"},
+            {"top_category": {"category": "服务", "qty": 123}, "rows": []},
+        )
+        self.assertTrue(checks[0].ok)
+
+    def test_exact_unwraps_json_encoded_dict(self):
+        checks = _answer_checks(
+            {"type": "exact", "value": "华东"},
+            '{"file": "out/region_net.csv", "top_region": "华东"}',
+        )
+        self.assertTrue(checks[0].ok)
+
+    def test_number_unwraps_json_encoded_dict(self):
+        checks = _answer_checks(
+            {"type": "number", "value": 112128.45, "tolerance": 0.02},
+            '{"month": "2026-11", "net_revenue_yuan": 112128.45}',
+        )
+        self.assertTrue(checks[0].ok)
+
     def test_dict_subset_and_numeric(self):
         expected = {"type": "dict", "value": {"直营": 11, "代理": 11}}
         checks = _answer_checks(expected, {"直营": 11.0, "代理": 11, "线上": 30})
@@ -41,6 +108,18 @@ class AnswerCheckTests(unittest.TestCase):
         expected = {"type": "list", "value": ["A", "B", "C"]}
         self.assertTrue(_answer_checks(expected, ["A", "B", "C"])[0].ok)
         self.assertFalse(_answer_checks(expected, ["C", "B", "A"])[0].ok)
+
+    def test_list_accepts_json_encoded_string(self):
+        expected = {"type": "list", "value": ["A", "B"]}
+        self.assertTrue(_answer_checks(expected, '["A", "B"]')[0].ok)
+
+    def test_list_accepts_record_items(self):
+        expected = {"type": "list", "value": ["杭州科技01", "苏州科技19"]}
+        answer = [
+            {"rank": 1, "name": "杭州科技01", "net_revenue_yuan": 66293.73},
+            {"rank": 2, "customer": "苏州科技19", "net_revenue_yuan": 61765.53},
+        ]
+        self.assertTrue(_answer_checks(expected, answer)[0].ok)
 
     def test_set_is_order_insensitive(self):
         expected = {"type": "set", "value": ["A", "B"]}
