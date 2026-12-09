@@ -5,10 +5,10 @@
 
 ## 1. 这个项目现在是什么状态
 
-- P0 骨架完成：Agent、11 工具、12 条任务、判分、跑批、报告、29 个单测。
+- P0 骨架 + W1 任务扩充完成：Agent、11 工具、20 条任务、判分、跑批、报告、34 个单测。
 - 所有 100% / 0% 的数字都来自 `mock:*` 脚本，**只证明 harness 与判分器自洽，不代表模型能力**。
-- 真实模型跑批尚未做（缺 key / 网络）；judge 与人评校准未做（W2）。
-- 任务集 `v1-seed` 12 条，`frozen: false`；W2 扩到 40 条再冻结。
+- 真实模型跑批尚未做（缺 key）；judge 与人评校准未做（W2）。
+- 任务集 `v1-w1` 20 条（L1 6 / L2 7 / L3 4 / L4 3），digest `4417e047505a92cc`，`frozen: false`；W2 扩到 40 条再冻结。
 
 ## 2. 跨电脑环境
 
@@ -16,7 +16,7 @@
 |---|---|---|
 | Python | ≥ 3.11（本机 3.13.2） | 用了 `X \| None`、`dict[str, Any]` 等语法 |
 | 依赖 | `pip install -r requirements.txt` | 只有 `openai` 与 `PyYAML`；测试全用标准库 |
-| 测试 | `python -m unittest discover -s tests` | 不需要 pytest；不要为跑测试装新包 |
+| 测试 | `python -m unittest discover -s tests` | 34 个离线单测；不需要 pytest；不要为跑测试装新包 |
 | 容器 | 不需要 Docker | 工具是进程内 Python；没有 shell 执行 |
 | 编码 | UTF-8 | Windows 控制台若乱码，设 `$env:PYTHONIOENCODING='utf-8'` |
 | 路径 | 保持 `agent-lab/` 目录名 | `tasks/v1`、`configs/models.yaml` 是相对路径 |
@@ -30,7 +30,7 @@
 2. **改任务或判分器后必跑** `python -m agentlab.cli validate --tasks tasks/v1`。
 3. **任务冻结后只增不改**：改题开 `tasks/v2/`，在 `docs/02-task-book.md` 写 changelog，并说明旧分数是否可比。
 4. **一次实验只改一个变量**：模型 / prompt / 工具描述 / 上下文策略分开跑，用不同 `--run-id`。
-5. **报差异必须带样本量与区间**：n=12 时只看大效应；不要用 3 个点的差异下结论。
+5. **报差异必须带样本量与区间**：n=20 时只看大效应；不要用 3 个点的差异下结论。
 6. **失败先归因再改**：F1–F7 必须落到一层；F7（harness/环境）不能算模型失败，要单列。
 7. **judge 不能当唯一判据**：数值题优先确定性断言；judge 只评表述质量，并做人评校准。
 8. **每个 run 留 config + trace + grade**：`runs/<run_id>/` 是证据，报告里的数字要能指回去。
@@ -51,7 +51,7 @@
 | 单环境创建要 9 秒 | SQLite 逐条 INSERT，Windows 每条 fsync | `env.py` 把 seed 包在一个事务里；0.02s |
 | `mock:oracle` 100%、`mock:wrong` 0% | 脚本回放/错误答案，不是模型 | 只用于冒烟，不能写进简历当模型效果 |
 | `pass@k` 与 `pass^k` 差很大 | 模型稳定性差 | 两个都报；差值是"抖动"，不是平均分能解释的 |
-| 报告 CI 很宽 | n=12，cluster bootstrap | 明写局限；扩到 40 条再谈排名 |
+| 报告 CI 很宽 | n=20，cluster bootstrap | 明写局限；扩到 40 条再谈排名 |
 | `report` 里成本为 0 | mock 没有真实 token 计费 | 真实模型跑批后看 `usage.cost_cny` |
 | `git` 在 agent 沙箱里偶尔报 pipe 错误 | 平台限制，不是仓库问题 | 在普通终端执行 git；本机已验证可用 |
 | `T402` 规则在 300 行之后 | 故意的长上下文任务 | 用 `search_text` 找"附录 Z"，不要默认 `read_file` 能读全 |
@@ -71,6 +71,7 @@
 
 - [ ] `git status --short` 无 `.env` / `runs/` / 大文件
 - [ ] 提交或在本文件记下未提交改动
+- [ ] 新增/修改任务后跑 `validate`，并确认 `meta.json` 的 count / digest 已更新
 - [ ] 更新 `TODO.md` 的「当前阶段 / 下一步 / 阻塞」
 - [ ] 新报告放 `reports/`，记下 `run_id` 与 digest
 - [ ] 若换了任务集：`meta.json` 的 `digest` 已更新，旧报告标注"不可比"

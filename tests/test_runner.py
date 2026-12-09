@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from agentlab.runner import RunConfig, Runner, summarize
+from agentlab.tasks import load_tasks
 
 
 class RunnerTests(unittest.TestCase):
@@ -17,7 +18,7 @@ class RunnerTests(unittest.TestCase):
         )
         summary = Runner(cfg).run()
         stats = summarize(summary["records"])
-        self.assertEqual(stats["tasks"], 12)
+        self.assertEqual(stats["tasks"], len(load_tasks("tasks/v1")))
         self.assertEqual(stats["pass_at_1"], 1.0)
         self.assertEqual(stats["errors"], 0)
 

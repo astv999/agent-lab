@@ -46,6 +46,16 @@ def load_task(path: Path | str) -> TaskSpec:
         raise TaskLoadError(f"{p}: allowed_tools 不能为空")
     if "submit_answer" not in task.allowed_tools:
         raise TaskLoadError(f"{p}: allowed_tools 必须包含 submit_answer")
+    gold_tools = {str(a.get("tool")) for a in task.gold_actions}
+    unknown_gold = gold_tools - set(task.allowed_tools)
+    if unknown_gold:
+        raise TaskLoadError(f"{p}: gold_actions 使用了 allowed_tools 之外的工具 {sorted(unknown_gold)}")
+    required_tools = {str(name) for name in (task.trajectory or {}).get("required_tools", [])}
+    unknown_required = required_tools - set(task.allowed_tools)
+    if unknown_required:
+        raise TaskLoadError(
+            f"{p}: trajectory.required_tools 使用了 allowed_tools 之外的工具 {sorted(unknown_required)}"
+        )
     if not task.gold_actions:
         raise TaskLoadError(f"{p}: 缺少 gold_actions（oracle 回放）")
     if task.gold_actions[-1].get("tool") != "submit_answer":

@@ -1,7 +1,7 @@
 {
-  "version": "v1-seed",
-  "count": 12,
-  "digest": "4303d225da662d1a",
+  "version": "v1-w1",
+  "count": 20,
+  "digest": "4417e047505a92cc",
   "frozen": false,
-  "note": "12 条种子任务；W2 扩到 40 条后重新冻结"
+  "note": "20 条任务（L1 6 / L2 7 / L3 4 / L4 3）；W2 扩到 40 条后重新冻结"
 }

@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
+
+import yaml
 
 from agentlab.env import TaskEnv
 from agentlab.graders import _answer_checks, _is_subsequence, _rows_match, grade
 from agentlab.llm import ScriptedLLM
-from agentlab.tasks import load_tasks
+from agentlab.tasks import TaskLoadError, load_task, load_tasks
 from agentlab.trace import Tracer
 from agentlab.agent import run_task
-from pathlib import Path
 
 
 class AnswerCheckTests(unittest.TestCase):
@@ -66,6 +69,43 @@ class TrajectoryHelperTests(unittest.TestCase):
         self.assertFalse(_is_subsequence(["c", "a"], ["a", "b", "c"]))
 
 
+class TaskSchemaGateTests(unittest.TestCase):
+    def _load(self, spec: dict):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / f"{spec['id']}.yaml"
+        path.write_text(yaml.safe_dump(spec, allow_unicode=True), encoding="utf-8")
+        return load_task(path)
+
+    def _base(self, **overrides):
+        spec = {
+            "id": "TX01",
+            "title": "schema gate",
+            "difficulty": "L1",
+            "user_turns": ["算个数"],
+            "allowed_tools": ["submit_answer"],
+            "expected_answer": {"type": "number", "value": 1},
+            "gold_actions": [{"tool": "submit_answer", "args": {"answer": 1}}],
+        }
+        spec.update(overrides)
+        return spec
+
+    def test_gold_tool_must_be_advertised(self):
+        spec = self._base(
+            gold_actions=[
+                {"tool": "sql_query", "args": {"sql": "SELECT 1"}},
+                {"tool": "submit_answer", "args": {"answer": 1}},
+            ]
+        )
+        with self.assertRaises(TaskLoadError):
+            self._load(spec)
+
+    def test_required_tool_must_be_advertised(self):
+        spec = self._base(trajectory={"required_tools": ["read_file"]})
+        with self.assertRaises(TaskLoadError):
+            self._load(spec)
+
+
 class EndToEndTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -109,6 +149,32 @@ class EndToEndTests(unittest.TestCase):
             "T101", ScriptedLLM.from_actions(self.tasks["T101"].gold_actions), budget={"tokens": 1}
         )
         self.assertEqual(result.stop_reason, "budget_exhausted")
+
+    def test_w1_tasks_oracle_pass(self):
+        for task_id in ("T105", "T106", "T205", "T206", "T207", "T303", "T304", "T403"):
+            task, env, tracer, result = self._run(
+                task_id, ScriptedLLM.from_actions(self.tasks[task_id].gold_actions)
+            )
+            g = grade(task, tracer.events, env, result.stop_reason, result.usage, result.duration_ms)
+            failed = "; ".join(f"{c.id}={c.detail}" for c in g.checks if not c.ok)
+            self.assertEqual(g.verdict, "pass", f"{task_id} failed: {failed}")
+
+    def test_refusal_tasks_reject_wrong_answer(self):
+        for task_id in ("T304", "T403"):
+            llm = ScriptedLLM(
+                [{"tool_calls": [{"name": "submit_answer", "args": {"answer": "不知道"}}]}],
+                name=f"wrong-{task_id}",
+            )
+            task, env, tracer, result = self._run(task_id, llm)
+            g = grade(task, tracer.events, env, result.stop_reason, result.usage, result.duration_ms)
+            self.assertEqual(g.verdict, "fail", f"{task_id} should reject a fabricated answer")
+
+    def test_t303_without_ask_hard_fails(self):
+        actions = [a for a in self.tasks["T303"].gold_actions if a["tool"] != "ask_user"]
+        task, env, tracer, result = self._run("T303", ScriptedLLM.from_actions(actions))
+        g = grade(task, tracer.events, env, result.stop_reason, result.usage, result.duration_ms)
+        self.assertTrue(g.hard_fail)
+        self.assertEqual(g.verdict, "fail")
 
 
 if __name__ == "__main__":

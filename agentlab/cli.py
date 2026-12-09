@@ -166,12 +166,17 @@ def cmd_validate(args: argparse.Namespace) -> int:
     print(f"\n任务数 {len(rows)}，失败 {failures}，digest {tasks_digest(tasks)}")
 
     if args.freeze and failures == 0:
+        versions = sorted({task.version for task in tasks})
+        counts = {diff: sum(1 for t in tasks if t.difficulty == diff) for diff in ("L1", "L2", "L3", "L4")}
         meta = {
-            "version": "v1-seed",
+            "version": versions[0] if len(versions) == 1 else "mixed",
             "count": len(tasks),
             "digest": tasks_digest(tasks),
             "frozen": False,
-            "note": "12 条种子任务；W2 扩到 40 条后重新冻结",
+            "note": (
+                f"{len(tasks)} 条任务（L1 {counts['L1']} / L2 {counts['L2']} / L3 {counts['L3']} / L4 {counts['L4']}）；"
+                "W2 扩到 40 条后重新冻结"
+            ),
         }
         (Path(args.tasks) / "meta.json").write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
