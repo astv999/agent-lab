@@ -1,7 +1,7 @@
 # 学习 + 交付 双轨 TODO
 
 > 更新：2026-12-10（**目标重申：为面试准备，学习优先**）
-> 课程：[docs/04-learning-plan.md](docs/04-learning-plan.md)｜自测：[docs/05-question-bank.md](docs/05-question-bank.md)｜笔记：[notes/](notes/)｜项目现状：[README.md](README.md)
+> 课程：[docs/04-learning-plan.md](docs/04-learning-plan.md)｜自测：[docs/05-question-bank.md](docs/05-question-bank.md)｜误区：[docs/06-misconceptions.md](docs/06-misconceptions.md)｜笔记：[notes/](notes/)｜项目现状：[README.md](README.md)
 
 ---
 
@@ -18,6 +18,7 @@
 4. **笔记必须自己写**，放 `notes/M*.md`；模板见 `notes/README.md`。
 5. **我写的代码必须能复述**，不能接受「能跑就行」；不懂的当场问。
 6. **先自己答，再看参考**：每题答完再翻 `docs/05-question-bank.md` §2。
+7. **答错要进误区清单**：每次答错 → 我在 `docs/06-misconceptions.md` 加一条 → 你下周重答一次。
 
 **每次会话 60–90 分钟**：10 分钟回顾 → 30 分钟动手 → 15 分钟我追问 → 5 分钟记笔记。
 
@@ -66,6 +67,7 @@
 - [ ] 填上面的 §2 诊断表（10 min）
 - [ ] **M0**：跑 4 条命令，`find runs/learn-m0/T101 -type f`，回答 Q1–Q3（25 min）
 - [ ] 抽 5 题：`python3 scripts/quiz.py --n 5`，把答案写进 `notes/M0-全景.md`（10 min）
+- [ ] 读 [docs/06-misconceptions.md](docs/06-misconceptions.md) 误区 1–3（今天答错的 3 题），重写 Q1–Q3 的答案（10 min）
 
 ### 12/11 五（75 分钟）
 

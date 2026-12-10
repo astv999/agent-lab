@@ -3,7 +3,8 @@
 从零实现一个企业数据/报表分析 Agent（ReAct + 工具调用 + 上下文预算 + 失败恢复），并为它自建一套可复现的评测集、判分器与实验报告。目标不是"跑通一个 demo"，而是能回答：**这个分数可不可信、失败归因到哪一层、下一版该改什么。**
 
 > **这个仓库同时是面试准备的载体**：代码能跑只是底线，真正的交付物是作者能讲清架构与评测。
-> 学习路线见 [docs/04-learning-plan.md](docs/04-learning-plan.md)，自测题库见 [docs/05-question-bank.md](docs/05-question-bank.md)，进度板见 [TODO.md](TODO.md)。
+> 学习路线见 [docs/04-learning-plan.md](docs/04-learning-plan.md)，自测题库见 [docs/05-question-bank.md](docs/05-question-bank.md)，
+> 常见误区见 [docs/06-misconceptions.md](docs/06-misconceptions.md)，进度板见 [TODO.md](TODO.md)。
 
 ## 当前状态（W1，2026-12-09）
 

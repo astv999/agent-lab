@@ -80,6 +80,8 @@ python3 -m json.tool runs/learn-m0/T101/r0/grade.json | head -50
 
 **验收**：白板画出 `YAML → env → agent loop → trace → grade → summary → report`，每个箭头标出落盘文件名。
 
+> 常见误区（先读再答）：[06-misconceptions.md](06-misconceptions.md) 误区 1–3。
+
 ---
 
 ### M1 Agent 循环（2h）
@@ -199,6 +201,8 @@ pass  = (not hard_fail) and score >= 80
 - **实验 4-C（找漏洞，批判性练习）**：T401（表不存在）和 T304（拒绝口径造假）用的是 `contains_any` 关键词判分。**设计一个「根本不懂题也能过」的答案**，证明判分器太松。然后写下改进方案（例如强制调用 `describe_table` + 必须点名缺失的表名）。这条会变成 W2 的真实改进项。
 
 **验收**：现场改一个 check 的 weight，预测总分变化并验证；能解释「71.7% 不是模型能力」这句话的确切含义。
+
+> 常见误区：[06-misconceptions.md](06-misconceptions.md) 误区 4–7。
 
 ---
 
