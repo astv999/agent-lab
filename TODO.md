@@ -1,104 +1,183 @@
-# TODO / 交接板
+# 学习 + 交付 双轨 TODO
 
-> 更新：2026-12-09（W1 完成：20 条 + 首轮真跑）　｜　跨电脑恢复上下文就看这一页；每完成一项就改这里。
-> 设计背景见 [docs/00-plan.md](docs/00-plan.md)，具体规范见 [docs/02-task-book.md](docs/02-task-book.md)。
+> 更新：2026-12-10（**目标重申：为面试准备，学习优先**）
+> 课程：[docs/04-learning-plan.md](docs/04-learning-plan.md)｜自测：[docs/05-question-bank.md](docs/05-question-bank.md)｜笔记：[notes/](notes/)｜项目现状：[README.md](README.md)
 
-## 0. 换电脑后 3 分钟恢复
+---
 
-```powershell
-git clone <repo-url> agent-lab
-cd agent-lab
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env        # 填 DEEPSEEK_API_KEY
-python -m agentlab.cli validate --tasks tasks/v1
-python -m unittest discover -s tests
-```
+## 0. 工作方式（这一节比下面的任务都重要）
 
-两条命令都绿 = 环境正常。`runs/`、`.env`、`.cache/` 不同步（gitignore），换机后重新生成即可。
+**背景**：W1 的 20 条任务、真跑、判分器修复基本都是 agent 做的。**项目完成度 ≈75%，你的掌握度 ≈20%。**
+面试官会从任何一个数字往下追问三层；答不上来，这个项目在面试里就是别人的。
 
-## 1. 当前阶段
+**从今天起的硬规则**：
 
-**W1 完成：20 条任务（v1-w1）+ 首轮真跑 20×3 + 3 条失败归因**（12/09）。
-模型 `deepseek-v4.1-flash`（OpenCode Go）：pass@1 **71.7%** / pass^k **60.0%** / pass@k 85.0%，error 0；报告 `reports/report_v0.md`。
-下一步 W2：40 条冻结、judge 校准、prompt v1 vs v1b 受控对比、max_tool_calls 重标定。
+1. **我出题，你动手，我 review。** 我不再替你写 W2/W3 的核心代码（judge、新任务、实验）。
+2. **你先给设计，哪怕错的。** 每个功能先写 5 行方案 → 我看 → 再改代码。
+3. **每个模块有「2 分钟口述验收」**（我扮面试官）。讲不清 = 没完成，**不许勾**。
+4. **笔记必须自己写**，放 `notes/M*.md`；模板见 `notes/README.md`。
+5. **我写的代码必须能复述**，不能接受「能跑就行」；不懂的当场问。
+6. **先自己答，再看参考**：每题答完再翻 `docs/05-question-bank.md` §2。
 
-## 2. 已完成（P0 + W1，2026-12-09）
+**每次会话 60–90 分钟**：10 分钟回顾 → 30 分钟动手 → 15 分钟我追问 → 5 分钟记笔记。
 
-- [x] 自研 ReAct Agent：11 工具、上下文预算、停滞检测、错误恢复、全量 trace
-- [x] 任务环境：fixture 复制、SQLite seed、`env_hash`、终态快照
-- [x] **20 条任务 v1-w1**：L1 6 / L2 7 / L3 4 / L4 3，digest `3e06ed51f43d689b`
-  - 新增 L1：T105 退款金额 Top2 原因、T106 GMV 环比
-  - 新增 L2：T205 品类销量占比 CSV、T206 复购客户占比、T207 渠道退款率 CSV
-  - 新增 L3：T303 经营情况先澄清再出表、T304 拒绝口径造假
-  - 新增 L4：T403 缺失成本数据毛利率（诚实失败）
-  - 生成脚本 `scripts/build_dataset.py` 仍是 fixture + 任务的唯一来源
-- [x] 判分器：状态 50 / 答案 30 / 轨迹 20 + 硬熔断 + F1–F7 标签
-- [x] 五道门：schema / oracle / gold_sql / 负例 / 泄漏与重复，20/20 全绿
-- [x] schema 门加固：`gold_actions` / `trajectory.required_tools` 必须在 `allowed_tools` 内（配 2 个单测）
-- [x] Runner：并发、断点续跑、缓存、成本汇总；`report` / `compare` / `regrade`
-- [x] **真实模型首跑**：20 条 × k=3 = 60 次，0 error；pass@1 71.7% / pass^k 60.0% / pass@k 85.0%，L1 100% / L2 81% / L3 50% / L4 22%；run_id `w1-final`
-- [x] **3 条失败归因**（T303 不澄清+预算耗尽、T401 缺表编造订阅收入、T403 无成本字段编造毛利率；另 T304 未拒绝口径造假）
-- [x] 真跑修出的问题：T104/T202 gold 退款归属错误、长句数值解析、JSON/记录列表/嵌套 dict 归一化、`list_files` 相对路径 bug、prompt `v1b` 分离 answer/note
-- [x] 47 个离线单测全过；mock oracle k=2 40/40 全过、lazy/wrong 负例 0/20 全拒
-- [x] 文档：计划、设计、建集手册；life 侧索引
-- [x] GitHub 发布脚本 + `.gitignore` / `.gitattributes`；本机已 clone，W1 改动做本地提交（push 待凭据）
+---
 
-## 3. 下一步（W1，按日期）
+## 1. 现状核对：项目完成 ≠ 你掌握
 
-- [ ] **12/10 三**：读 `docs/01-design.md`；跑 §0 两条命令；记 3 个疑问
-- [ ] **12/11 四**：改 T101 容差（0.02→100）看断言变红再改回；读 `graders.py::_answer_checks`
-- [x] **12/12 五（已提前完成）**：新增 3 条 L2 任务（T205/T206/T207），复用 base fixture，过 `validate`
-- [x] **12/13 六（已提前完成）**：新增 2 条 L3（T303 歧义、T304 口径造假）+ 1 条 L4（T403）+ 2 条 L1（T105/T106）
-- [ ] **review 8 条新任务**：业务意图、答案唯一性、断言是否过严/过松（T205“销量是否扣退款”已暴露歧义，W2 修）
-- [x] **12/14 日（已完成）**：真实 API 跑 20 条；3 条失败 trace 归因（现象→证据→根因层→改进项）
-- [x] 更新 `report_v0`，把 3 条归因写进第 6–7 节
-- [ ] W2 待办：max_tool_calls 重标定（59/60 超限）；T205 题面消歧；prompt v1 vs v1b 受控对比
+| 能力 | 项目状态 | 你的掌握度 | 对应模块 |
+|---|---|---|---|
+| Agent 循环 / 工具契约 | ✅ 可跑 | ⬜ 待补 | M1 |
+| 上下文压缩 / 预算 | ✅ 两级压缩 | ⬜ 待补 | M2 |
+| 环境 / trace / 可复现 | ✅ | ⬜ 待补 | M3 |
+| 判分器 / 熔断 / 标签 | ✅ 三层 + F1–F7 | ⬜ 待补 | **M4** |
+| 任务设计 / 五道门 | ✅ 20 条 | ⬜ 你要自己写 20 条 | M5 |
+| 统计 / CI / pass^k | ✅ | ⬜ 待补 | M6 |
+| 真跑 / 归因 | ✅ 20×3，pass@1 71.7% | ⬜ 数字要能自己解释 | M7 |
+| judge / 人评校准 | ❌ 未实现 | ⬜ W2 你主导设计 | M6 |
+| 面试材料 | ❌ 未准备 | ⬜ | M8 |
 
-## 4. W2 / W3
+---
 
-- [ ] **12/18 检查点**：任务数不足 30 就冻结 30 条，不拖
-- [ ] 补到 40 条并冻结（`validate --freeze`，更新 `meta.json`）；先修 T205 歧义、重标 max_tool_calls
-- [ ] prompt v1 vs v1b 受控对比（同模型、同任务、`--prompt` 切换，配对 bootstrap）
-- [ ] judge：pointwise + pairwise + A/B 交换；50 条人评；raw agreement + Cohen's κ + 偏置实验
-- [ ] 两版本对比（prompt v1 vs v2 或模型 A/B），配对 bootstrap CI
-- [ ] E1–E6 实验矩阵（见 `docs/00-plan.md` §5）
-- [ ] `report_v1` + 10 分钟 demo + 12 问答 + 3 条简历 bullet
-- [ ] 12/29–12/31：补 demo 卡点、简历定稿、红线检查
+## 2. 掌握度诊断（你填，**今晚先填一遍**）
 
-## 5. 待决策
+打分 1–5：1=没看过 3=能改代码 5=能被追问三层。
+「证据」写**我能跑的命令**或**我能指出的文件**，写不出来就说明只是「看过」。
 
-- [ ] 12/18：40 条还是 30 条冻结（按实际完成度，不硬撑）
-- [ ] 第二个模型选谁（E1 模型对比 / 评测集交叉验证）
-- [ ] 公开仓库是否加 LICENSE（MIT / Apache-2.0）
-- [ ] `docs/00-plan.md` 里“求职/面试”措辞是否保留（公开仓库，无公司名与隐私）
-- [ ] 任务 v2 是否引入真实 badcase 改写（占 30%）
+| 模块 | 自评 | 证据 | 目标日期 |
+|---|---:|---|---|
+| M0 全景 | | | 12/10 |
+| M1 Agent 循环 | | | 12/11 |
+| M2 上下文预算 | | | 12/12 |
+| M3 环境 trace | | | 12/13 |
+| **M4 判分器** | | | 12/14 |
+| M5 任务设计 | | | 12/19 |
+| M6 统计 judge | | | 12/21 |
+| M7 实验归因 | | | 12/26 |
+| M8 面试输出 | | | 12/29 |
 
-## 6. 当前阻塞 / 外部依赖
+---
 
-- [x] GitHub 仓库：<https://github.com/astv999/agent-lab>（public / main / `ef73a08`）；本机已 clone 到 `agent-lab/`
-- [ ] ⚠️ 推送凭据：2026-12-09 会话中暴露的 PAT 需撤销；本机 push 需新 token 或 git 凭据（本次只做本地提交）
-- [x] 真实跑批：已用 OpenCode Go（`OPENCODE_API_KEY`）完成 `w1-final`（20×3，60 次，0 error）；`.env` 不入库
-- [ ] 推送：本机 `gh` 已安装（2.106.1），但登录配置写入 `~/.config/gh` 被沙箱拦截；需重做一次设备授权并把配置写到工作区或 home
-- [ ] judge 模块：W2 实现，当前缺失
-- [ ] 故障注入（timeout/500）：W2/W3 再加，当前 L4 只有缺表与长文档
+## 3. 本周每日任务卡（12/10–12/14，每天 60–90 分钟）
 
-## 7. 每次收工前（换电脑必做）
+### 12/10 四（今天，50 分钟）
 
-- [ ] `git add -A && git commit -m "..."`（或在 TODO 里记下未提交改动）
-- [ ] 更新本页「当前阶段 / 下一步 / 阻塞」
-- [ ] 确认没有把 `.env`、`runs/`、`*.log`、token 提交进去：`git status --short`
-- [ ] 把新的 run 报告放到 `reports/`，并在本页记下 run_id
+- [ ] 读 [docs/04-learning-plan.md](docs/04-learning-plan.md) §0–§2，把 §2 模块表看一遍（10 min）
+- [ ] 填上面的 §2 诊断表（10 min）
+- [ ] **M0**：跑 4 条命令，`find runs/learn-m0/T101 -type f`，回答 Q1–Q3（25 min）
+- [ ] 抽 5 题：`python3 scripts/quiz.py --n 5`，把答案写进 `notes/M0-全景.md`（10 min）
 
-## 8. 上下文速查
+### 12/11 五（75 分钟）
+
+- [ ] **M1**：读 `agent.py` 全文，先答 Q4–Q9（30 min）
+- [ ] 实验 1-A：T101 的 `max_steps` 12→3，预测并验证 `stop_reason`（15 min）
+- [ ] 实验 1-C：不看 `agent.py` 手写 30 行 mini ReAct loop（30 min，写不出就说明 M1 没过）
+
+### 12/12 六（90 分钟）
+
+- [ ] **M2**：读 `context.py`，答 Q10–Q13（30 min）
+- [ ] 实验 2-A / 2-B：复现 T303 失败，回答「到底被 token 还是步数卡死」（45 min）
+- [ ] 写 `notes/M2-context-budget.md`（15 min）
+
+### 12/13 日（120 分钟）
+
+- [ ] **M3**：读 `env.py` + `trace.py`，答 Q14–Q17，做 env_hash 实验（45 min）
+- [ ] **M4 前半**：读 `graders.py` 的 `grade()` + `_answer_checks()`，答 Q18–Q22（45 min）
+- [ ] 手算 M4 的 4 个分数（T101/T202/T304/T302），对照附录（30 min）
+
+### 12/14 一（75 分钟）
+
+- [ ] **M4 后半**：实验 4-B（改答案看红）+ 实验 4-C（找判分器漏洞）（45 min）
+- [ ] 用 `scripts/quiz.py --module M4 --n 8` 自测，答不出的记进「还没懂的」（15 min）
+- [ ] 周复盘：更新本节勾选 + 写 `notes/M4-grader.md`（15 min）
+
+> 时间不够时：**只保 M4**。它是面试最高频、也是理解评测的钥匙。
+
+---
+
+## 4. 三周课程表
+
+| 周 | 日期 | 学习模块 | 对应项目交付（验收物） |
+|---|---|---|---|
+| **W1 补课** | 12/10–12/14 | M0 M1 M2 M3 M4 | 数据流图、手算 4 个分数、改红一次断言、复现 T303 |
+| **W2** | 12/15–12/21 | M5 M6 | **你写 20 条题 → 40 条冻结**；judge 模块（你设计 prompt）+ 50 条人评 + κ |
+| **W3** | 12/22–12/28 | M7 M8 | v1 vs v1b 实验（E2）、E3/E5 子集、`report_v1`、10 分钟 demo |
+| 缓冲 | 12/29–12/31 | M8 复习 | 模拟面试 2 轮、简历定稿、红线检查 |
+
+---
+
+## 5. 模块验收清单（**只有你能勾**）
+
+一个模块勾选前必须同时做到：能预测 / 能定位到行 / 能现场改 / 能口述 2 分钟 / 有自己写的笔记。
+
+- [ ] **M0**：白板画出数据流，标出每个落盘文件
+- [ ] **M1**：手写 mini loop 成功；能说出 4 个终止条件在哪一行
+- [ ] **M2**：画 `compact()` 决策树；用真实数字解释 T303 为什么停
+- [ ] **M3**：解释 `env_hash` 防什么、digest 防什么、哪些不可复现
+- [ ] **M4**：手算 4 个分数全对；改一个 weight 预测总分影响；说出判分器最大漏洞
+- [ ] **M5**：你写的 2 条任务进 `tasks/v1`，`validate` 全绿；能说清每条题的失败归因层
+- [ ] **M6**：手算 pass^k 与 κ 全对；解释「71.7% [55, 86.7]」能说什么
+- [ ] **M7**：v1 vs v1b 实验记录完成，有四句话版本（假设/变量/数字/局限）
+- [ ] **M8**：demo 跑通 + 我能连追三层不卡
+
+---
+
+## 6. 项目交付时间线（与学习绑定）
+
+> 原则：**每个交付前面都挂一个「你必须先完成」**，否则由我做完也要重新讲一遍，等于白做。
+
+| 交付 | 截止 | 你必须先完成 | 我做 |
+|---|---|---|---|
+| 20 条新任务（→40 条冻结） | 12/19 | M5 + 写 20 条（参数化，复用 base fixture） | review + 跑 validate + 修门 |
+| judge 模块 + κ | 12/21 | M6 + 你设计 judge prompt（pointwise/pairwise） | 实现脚手架 + 标注工具 |
+| v1 vs v1b 实验（E2） | 12/24 | M7 + 你写假设与判读标准 | 跑批 + compare |
+| E3（工具描述消融）/ E5（故障注入） | 12/26 | M7 | 加 chaos 工具 + 跑批 |
+| `report_v1` | 12/28 | 你能解释每个数字 | 生成 + 校对 |
+| 10 分钟 demo + 12 问答 | 12/29 | M8 | 扮面试官追问 |
+| 简历 3 条 bullet | 12/30 | M8 | 改措辞 + 核对数字 |
+
+---
+
+## 7. 面试输出清单
+
+- [ ] 10 分钟 demo 脚本（现场跑一条真模型任务 → trace → 判分 → 报告），提前写台词
+- [ ] 12 个追问答案（题库已备 43 题，抽 12 题练到能连追三层）
+- [ ] 3 条 resume bullet，每条带数字 + 可验证命令
+- [ ] 红线检查：不写没跑过的数字；不说「实现了 judge」（W2 才做）；不泄露 token/内部资料
+- [ ] 能讲清的两个「诚实点」：① 71.7% 里有多少是评测流水线修准的；② 判分器在拒绝类题上仍太松
+
+---
+
+## 8. 阻塞 / 待决策
+
+- [x] 真实跑批：OpenCode Go 已完成 `w1-final`（20×3，0 error）
+- [x] GitHub 推送：`gh` 已装并授权，`main` = `9da91a2`
+- [ ] **W2 待办（项目侧）**：max_tool_calls 重标定（59/60 超限）、T205 题面消歧、T401/T304 判分加确定性信号
+- [ ] **待决策**：W2 是 40 条还是 30 条冻结（按你写题进度，不硬撑）
+- [ ] **待决策**：第二个模型选谁（E1 模型对比用；OpenCode Go 里可直接切 `qwen3.8-flash` / `glm-5.3-flash`）
+
+---
+
+## 9. 每次收工前
+
+- [ ] 今天的勾选更新了没有（没勾就是没做）
+- [ ] 笔记写了没有（`notes/M*.md`）
+- [ ] 答不出的题记进「还没懂的」，下次会话第一件事问我
+- [ ] `git status --short`：不提交 `.env`、`runs/`、token
+- [ ] 有新数字/新结论就更新 `report_v0.md`，并在本页记 run_id
+
+---
+
+## 10. 上下文速查
 
 | 项 | 值 |
 |---|---|
-| 任务集版本 | `v1-w1`，20 条（L1 6 / L2 7 / L3 4 / L4 3），digest `3e06ed51f43d689b`，`frozen: false` |
+| 任务集 | `v1-w1`，20 条（L1 6 / L2 7 / L3 4 / L4 3），digest `3e06ed51f43d689b`，`frozen: false` |
+| 真跑 | `w1-final`，20×3=60 次，0 error；pass@1 71.7% / pass^k 60.0% / pass@k 85.0% |
+| 分层 | L1 100% / L2 81% / L3 50% / L4 22.2% |
 | 判分权重 | state 50 / answer 30 / trajectory 20；pass ≥ 80 且无硬熔断 |
 | 工具数 | 11（含 `submit_answer` 终止信号） |
-| 当前模型配置 | `opencode-go-deepseek` → `deepseek-v4.1-flash`（OpenCode Go；价格按 0 计） |
-| 已验证 | `validate` 20/20；单测 47 个；mock oracle k=2 40/40；lazy/wrong 0/20；真跑 60 次 0 error |
-| 远端 | <https://github.com/astv999/agent-lab>（public，main） |
-| 真跑结果 | pass@1 71.7% / pass^k 60.0% / pass@k 85.0%；L1 100% / L2 81% / L3 50% / L4 22% |
-| 未验证 | judge 一致性、40 条统计功效、v1 vs v1b 受控差值 |
-| 关键命令 | `validate` / `batch` / `report` / `compare` / `regrade` |
+| 模型 | `opencode-go-deepseek` → `deepseek-v4.1-flash`（Go 端点需 `x-opencode-session`） |
+| 已验证 | `validate` 20/20；单测 47 个；mock oracle k=2 40/40；lazy/wrong 0/20 |
+| 关键命令 | `validate` / `batch` / `report` / `compare` / `regrade` / `python3 scripts/quiz.py` |
+| 遗留问题 | max_tool_calls 59/60 超限；T205 歧义；T304/T401 判分偏松；judge 未做 |
